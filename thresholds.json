@@ -1,0 +1,20 @@
+{
+    "noise_thresholds": {
+        "Answer Relevancy": 0.014552433931591413,
+        "Contextual Precision": 0.05463262151254812,
+        "Contextual Recall": 0.06499971794810598,
+        "Contextual Relevancy": 0.010279591431569679,
+        "Faithfulness": 0.009395211546314413,
+        "answer correctness": 0.014901789601699938,
+        "simple explanation": 0.0053078558131635055
+    },
+    "historical_thresholds": {
+        "Answer Relevancy": 0.10781031181354281,
+        "Contextual Precision": 0.19315269434655402,
+        "Contextual Recall": 0.13956679404500194,
+        "Contextual Relevancy": 0.10566860145442136,
+        "Faithfulness": 0.07122824814168416,
+        "answer correctness": 0.1404151463814831,
+        "simple explanation": 0.08409441122928446
+    }
+}

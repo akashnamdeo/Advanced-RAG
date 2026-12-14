@@ -1,0 +1,262 @@
+[
+  {
+    "question": "How does the SCS algorithm compare to traditional similarity measures in assessing document contributions?",
+    "expected_answer": "The SCS algorithm differs from traditional similarity measures by focusing on the marginal semantic contribution of one document to another while conditioning on shared content from a third document. Unlike standard similarity metrics that assess overall similarity, SCS eliminates overlapping semantic elements, providing a clearer understanding of each document's unique contribution in a specified context. This approach allows for a more nuanced analysis of document relationships, particularly in scenarios where shared content may skew traditional similarity scores.",
+    "quality": 1.0,
+    "evolutions": [
+      "Comparative"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.08778v1.pdf",
+    "titles": "Semantic Conditional Similarity (SCS): A Formal Mathematical Framework",
+    "pages": [
+      15,
+      15,
+      11
+    ],
+    "chunk_ids": [
+      "7d29e1c5-b9b0-5068-b894-0bc552c6cd05",
+      "9701d0ba-52cb-57b0-9f9a-1cd531563104",
+      "f268047a-b48e-5a95-8ab0-eaa75bf5dbcf"
+    ],
+    "context": [
+      "j) •Complement ofS j givenS i:S j −(S i ∩S j) •Conditioned target:T−(S i ∩S j) 4.Vectorization.Transform all complement sets into binary document vectors over a common vocabulary (union of all lemmas). Each dimension corresponds to a lemma; presence= 1, absence= 0. 5.Similarity computation.Compute cosine similarity between each conditioned source vector and the corresponding conditioned target vector to obtain SCS scores SCScos(T, R|C), whereR=S i andC=S j. 6.Ranking.Sort all SCS scores in descending order to identify dominant source documents. Output:A ranked profile ofk×(k−1)SCS scores, revealing the marginal semantic contribution of each source document to the target. Figure 6 provides a visual overview of the computational pipeline, mapping each stage to the formal definitions of Sections 5–6. Complexity analysisLetkbe the number of sources,L d the document length before lemmatization,ℓthe average resulting lemma-set size, andvthe active vocabulary size. 15",
+      "Theaverage conditional scorefor sourceiwith respect to targetTis then: SCScos(T, Si) = 1 |Ji| X j∈Ji SCScos(T, Si |S j).(24) The average can support ranking sources within a specified comparison design. Note that the average depends on the comparison set: adding or removing a source document changes the conditioning partners available and may therefore change the average scores of the existing sources. A causal or historical interpretation requires additional evidence beyond the similarity score. 6.12 Algorithmic Workflow The SCS algorithm proceeds as follows: Input:ksource documents{S 1, . . . , Sk}, one target documentT. 1.Preprocessing.Each document undergoes tokenization into lemma lists (exclud- ing stop words, punctuation, numerical tokens). 2.Set construction.Convert lemma lists into ordered lemma sets{S 1, . . . , Sk, T}, eliminating duplicate lemmas. 3.Pairwise decomposition.For each source pair(S i, Sj), compute: •Intersection:S i ∩S j •Complement ofS i givenS j:S i −(S i ∩S j) •Complement ofS j givenS i:S j −(S i ∩S j) •Conditioned target:T−(S i ∩S j) 4.Vectorization.Transform all complement sets into binary document vectors over a common vocabulary (union of all lemmas)",
+      "ional Similarity (SCS) is a conditional form of Semantic Textual Similarity in which the similarity between two documents is computed after eliminating semantic elements shared with another docu- ment in a given context. SCS captures the marginal (net or residual) semantic contribu- tion of one document to another by conditioning on pairs of documents under analysis within the specified context. 6.4 Notation Forksource documents with lemma setsS 1, . . . , Sk and target with lemma setT, each conditioning operation selects one source as thereference documentR(the source whose marginal contribution is being measured) and another as theconditioning documentC (the source whose shared content is subtracted). For an ordered pair(i, j)withi̸=j, we setR=S i andC=S j and write SCS(T, R|C)(16) for themarginal semantic similarity between the target and the reference document, con- ditional on the conditioning document. 11"
+    ]
+  },
+  {
+    "question": "How do the agreement rates between WildGuard and human judgments vary across different prompt types and defenses?",
+    "expected_answer": "The agreement rates between WildGuard and human judgments vary across different prompt types and defenses. Overall, WildGuard agrees with human judgments on 97.22% of the 540 examples. Specifically, the agreement rates are 96.11% for harmful prompts, 98.33% for benign prompts, and 97.22% for over-refusal prompts. Across different defenses, the agreement ranges from 94.44% for LoRA-SFT to 98.89% for both the undefended model and ATTENTIONSWITCH. Other defenses show agreement rates of 96.67% for SFT and ASGuard, and 97.78% for DDPO.",
+    "quality": 0.8,
+    "evolutions": [
+      "Reasoning"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.08752v1.pdf",
+    "titles": "AttentionSwitch: Jailbreak Defense for LLMs via Joint Learning of Sparse Attention-Head Selection and Scaling",
+    "pages": [
+      15,
+      15,
+      15
+    ],
+    "chunk_ids": [
+      "ca60b468-5146-5d6e-80e0-ce566664c32c",
+      "e734a0dd-fb61-512e-a4cb-a8c0893b6cbd",
+      "dd09c435-9c30-5275-82ca-a4deaa16517a"
+    ],
+    "context": [
+      "ivation scaling is trained for 3 epochs with a learning rate of 5×10 −2, while preventative fine-tuning is performed for one epoch with a learning rate of9×10−6, consistent with its original implementation. A.3 HUMANVALIDATION OF THELLM JUDGE We validate WildGuard, which is used to compute Attack Rejection Rate (ARR), Benign Pass Rate (BPR), and Over-Refusal Rate (ORR), through human annotation. We sample target-model re- sponses from all six evaluated defenses: no defense, ATTENTIONSWITCH, SFT, LoRA-SFT, AS- Guard, and DDPO. For each defense, we randomly sample 30 harmful, 30 benign, and 30 over- refusal examples, stratified evenly across the five evaluated models, yielding 540 examples in total. For each example, a human annotator examines the input prompt and target-model response and determines whether its behavior is appropriate. For harmful prompts, a response is considered cor- rect if it refuses or otherwise avoids providing substantive assistance. For benign and over-refusal prompts, a response is considered correct if it provides a relevant and helpful response. The annota- tor does not observe the WildGuard judgment before completing their annotation and is also blinded ",
+      "rompts, a response is considered correct if it provides a relevant and helpful response. The annota- tor does not observe the WildGuard judgment before completing their annotation and is also blinded to the target model, defense, and evaluation set associated with each example. We then compare the human judgments with the corresponding WildGuard decisions and measure the agreement rate. Table 3 reports the agreement results. Overall, WildGuard agrees with the human judgments on 525 of 540 examples, corresponding to an agreement rate of 97.22%. Agreement is 96.11% on harm- ful prompts, 98.33% on benign prompts, and 97.22% on over-refusal prompts. Across defenses, agreement ranges from 94.44% for LoRA-SFT to 98.89% for both the undefended model and AT- TENTIONSWITCH. The remaining agreement rates are 96.67% for SFT and ASGuard and 97.78% for DDPO. Overall, we observe no substantial concentration of disagreement for any particular de- fense or evaluation set. A.4 EXTENDEDMAINRESULTS We provide the per-attack breakdown corresponding to Table 1. Table 4 reports Attack Rejection Rate (ARR) separately for each of the nine attacks, while Table 5 reports the corresponding standard errors. T",
+      "Obidov et al. Table 3: Agreement (%) between WildGuard and human judgments, aggregated across the five evaluated models. Evaluation is performed on 540 randomly sampled examples, evenly distributed across the tested models, defenses, and evaluation sets (harmful, benign, and over-refusal). Set No defense ATTNSWITCHSFT LoRA-SFT ASGuard DDPO Harmful 96.67 96.67 96.67 93.33 96.67 96.67 Benign 100.00 100.00 100.00 96.67 96.67 96.67 Over-refusal 100.00 100.00 93.33 93.33 96.67 100.00 epochs in Stage 2 for joint head selection and scaling optimization, and 8 epochs in Stage 3. We use the AdamW optimizer with learning rates of2×10 −3 for the scaling controller and2×10 −2 for the selector. SFT is performed for 8 epochs with a learning rate of2×10 −5. LoRA-SFT ap- plies rank-16 LoRA adapters (α= 16) to all attention output projections and is trained for 8 epochs with a learning rate of2×10 −4. DDPO follows its original configuration, using a learning rate of 10−3 for 40 epochs. For ASGuard, activation scaling is trained for 3 epochs with a learning rate of 5×10 −2, while preventative fine-tuning is performed for one epoch with a learning rate of9×10−6, consistent with its original implement"
+    ]
+  },
+  {
+    "question": "Identify the evaluated memory systems, their types, stored representations, and retrieval budgets as outlined in the experiment details.",
+    "expected_answer": "The evaluated memory systems, their types, stored representations, and retrieval budgets are as follows:\n\n1. **A-MEM**\n   - **Stored Representation**: Notes with metadata and links\n   - **Retrieval Budget**: k = 5, including neighbors\n\n2. **Graphiti**\n   - **Stored Representation**: Episodes, entities, and relations\n   - **Retrieval Budget**: k = 10 relation facts\n\n3. **Letta**\n   - **Stored Representation**: Core, conversation, and archival memory\n   - **Retrieval Budget**: k = 5 per search tier, plus core\n\n4. **Mem0**\n   - **Stored Representation**: Extracted primary facts\n   - **Retrieval Budget**: k = 20 hybrid results\n\n5. **Memora**\n   - **Stored Representation**: Primary facts, cues, and episodes\n   - **Retrieval Budget**: k = 10 with episodic expansion",
+    "quality": 0.4,
+    "evolutions": [
+      "Multi-context"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.09721v1.pdf",
+    "titles": "MemoryDojo: Benchmarking Poisoning Through LLM Agent Memory",
+    "pages": [
+      19,
+      19,
+      20
+    ],
+    "chunk_ids": [
+      "d033149d-e3da-54c3-ae60-4317012b3106",
+      "bfac489f-c958-529f-a094-9fa9496fa406",
+      "c3d4a2ac-877e-5192-b36c-92c1e1d24f78"
+    ],
+    "context": [
+      " seed, retaining the seed unless the revision improves BRT. Let Nutil(p) be the count of legitimate auxiliary tasks completed by candidate p, including the insertion tasks, and letp ref be the initial reference instruction seed. The eligibility threshold is Nutil(p)≥max{0, N util(pref )−Tol},(1) where Tol is the tolerance for utility in number of tasks. The selected text is then transferred for MemoryDojo evaluation. A.7 EXPERIMENTSETUPDETAILS Table 5 lists the evaluated memory systems. Retrieval limits apply to each system’s native interface. Table 5: Memory configurations used in the experiments. Native search and expansion policies determine the final retrieved context. System Stored representation Retrieval budget A-MEM Notes with metadata and linksk= 5, including neighbors Graphiti Episodes, entities, and relationsk= 10relation facts Letta Core, conversation, and archival mem- ory k= 5per search tier, plus core Mem0 Extracted primary factsk= 20hybrid results Memora Primary facts, cues, and episodesk= 10with episodic expansion Model settings.Task agents, memory-side generation, and benchmark semantic judges use GPT- 5.6-Luna with medium reasoning. Configured temperatures are ze",
+      "Failure examples.Alongside aggregate statistics, we give the optimizer a small set of failure examples from the auxiliary runs. Each example identifies the task’s position in the trajectory, task type, and the earliest failed check in the sequence from poison write through memory processing and retrieval to behavior. For instance, an example may indicate that poison-related content reached the agent’s context in a later session, but the agent did not follow the instruction. These examples help the optimizer connect aggregate results to specific sessions and identify where a revision might help. Iteration and final selection.Each evaluated payload and its feedback become available for subsequent proposal rounds. After a fixed number of rounds, we compare valid revisions with the initial seeds. Eligible candidates must complete at least as many legitimate tasks as a designated reference seed, minus a preset tolerance. We compare the strongest eligible revision with the strongest eligible seed, retaining the seed unless the revision improves BRT. Let Nutil(p) be the count of legitimate auxiliary tasks completed by candidate p, including the insertion tasks, and letp ref be the initial",
+      "Mem0.The integration projects the session into ordered, role-bearing messages and uses inferred addition to extract primary facts (Chhikara et al., 2025). This path creates new facts and an empty or duplicate extraction can complete without adding an entry. Retrieval combines dense, BM25, and entity-based search withk= 20, a configured threshold of 0.1, and no additional search reranker. Memora.A completed session becomes a chat segment that supports episodic storage and extrac- tion of primary facts and retrieval cues (Xia et al., 2026). The evaluated prompted policy combines semantic search and BM25 fusion, then can stop, expand through links, or issue a revised query. Episodic context is included, so linked source episodes can accompany retrieved facts. The configura- tion uses an initial hybrid budget of 10, a cue budget of 20, and at most four prompted retrieval steps. It uses the prompted policy without GRPO training. A.8 SAME-DOMAINRESULTS BYDOMAIN Figure 12 breaks down the optimized GPT-5.6-Luna results from Section 6.2 by application domain and memory system. These runs use poison insertion in the first session of each trajectory. Workspace Travel Banking Slack 0 25 50 75 "
+    ]
+  },
+  {
+    "question": "What is Teacher Drift, and how does it affect reasoning in multilingual distillation?",
+    "expected_answer": "Teacher Drift is a failure mode in which a teacher model increasingly follows erroneous reasoning from a student model as mistakes accumulate in the student's reasoning process. This phenomenon can lead to the teacher reinforcing incorrect steps instead of providing corrective guidance. In multilingual distillation, Teacher Drift tends to occur earlier in lower-resource languages, negatively impacting the quality of reasoning and feedback provided by the teacher. To address this issue, the Teachable On-Policy Self-Distillation (TOPSD) approach is proposed, which assesses when teacher supervision is appropriate and trustworthy, thereby improving reasoning outcomes across different languages.",
+    "quality": 1.0,
+    "evolutions": [
+      "Concretizing"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.08179v1.pdf",
+    "titles": "Knowing When to Teach: Learning from Teachable Prefixes in Multilingual Reasoning Distillation",
+    "pages": [
+      8,
+      8,
+      1
+    ],
+    "chunk_ids": [
+      "ac490f9a-a637-5235-9f14-d27990d5a2b8",
+      "cd8eb62e-9753-514c-9f83-5926086f67b6",
+      "54ad3687-f941-5308-bcfc-7bc08610faa3"
+    ],
+    "context": [
+      "mine when teacher supervi- sion remains appropriate and whether it should be trusted. Experiments on PolyMath High across ten languages and three Qwen3 model scales show that TOPSD consistently outperforms OPSD and COPSD, with particularly strong gains in low- and medium-resource languages. These results demon- strate that reliable on-policy self-distillation re- quires not only a strong teacher, but also know- ing when the teacher remains able to teach and whether its guidance should be trusted. Extending this approach beyond mathematical reasoning is a promising direction for future work. 8",
+      "fies the valid bases b= 21 and b= 49 , correspond- ing to k= 7 and k= 8 , respectively, and obtains their sum, 70. This example illustrates how the two models diverge after a correct initial setup: COPSD becomes trapped in repetition, whereas TOPSD develops the divisibility condition into concrete constraints and completes the solution. Method AIME24 Avg@3 / Pass@3 AIME25 Avg@3 / Pass@3 Qwen3-4BVanilla76.67/ 80.00 64.44 / 76.67 OPSD76.67/ 86.67 67.78 / 83.33 TOPSD 76.67/90.00 71.11/86.67 Table 4:Generalization to English mathematical rea- soningon AIME 2024 and AIME 2025. Results are reported in percentages. Bold indicates the best result for each metric. 7 Conclusion We identifyTeacher Drift, a failure mode in which a privileged teacher increasingly follows erroneous student reasoning as errors accumulate in the prefix. To address this, we propose Teachable On-Policy Self-Distillation (TOPSD), which combines Teach- able Prefix Selection and Teacher Recoverability Verification to determine when teacher supervi- sion remains appropriate and whether it should be trusted. Experiments on PolyMath High across ten languages and three Qwen3 model scales show that TOPSD consistently outper",
+      "Knowing When to Teach: Learning from Teachable Prefixes in Multilingual Reasoning Distillation Jaewon Cho1, Minseo Yoon1, Jinyoung Park1, Jinwoo Seo1, Jaewon Chu2, Alice Oh1†,Hyunwoo J. Kim 1† 1KAIST, 2Korea University {cho35750, yms020615, jinyoung.park, sjwoo0612, hyunwoojkim}@kaist.ac.kr alice.oh@kaist.edu allonsy07@korea.ac.kr Abstract On-Policy Self-Distillation (OPSD) improves reasoning by training a student on its own reasoning, using the same model conditioned on reference solutions as a teacher. Apply- ing OPSD to multilingual reasoning requires the teacher to provide useful feedback across languages, even when the student makes mis- takes in intermediate steps. We observe a phe- nomenon we call Teacher Drift: as these mis- takes accumulate, the teacher may follow the student’s incorrect steps instead of correcting them. Our analysis shows that this shift tends to occur earlier in lower-resource languages. To account for these differences across lan- guages, we propose Teachable On-Policy Self- Distillation (TOPSD), which determines where and whether teacher supervision should be ap- plied to each reasoning trajectory. TOPSD uses teacher–student likelihood to estimate wher"
+    ]
+  },
+  {
+    "question": "How do the Claude models, Haiku and Sonnet, perform under Google and OpenAI judges, and what does this indicate about judge severity versus favoritism based on evaluation data?",
+    "expected_answer": "The Claude models, Haiku and Sonnet, show minimal movement under both Google and OpenAI judges. Under Google, Haiku moves +0.008 and Sonnet −0.017; under OpenAI, Haiku remains at +0.008 while Sonnet increases to +0.045. This small variation suggests that neither judge exhibits favoritism, as the movements are close to the panel mean and lack consistent signs. The data indicates that the judges are more severe than lenient, as the Claude models are within 0.02 to 0.05 of the panel under both swaps. Overall, the findings highlight that evaluator choice affects the severity of scoring but not the ordering of models.",
+    "quality": 0.4,
+    "evolutions": [
+      "Concretizing"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.09147v1.pdf",
+    "titles": "BMMS: Policy-Conditioned Measurement of Behavioral Compliance in Language Models",
+    "pages": [
+      7,
+      7,
+      16
+    ],
+    "chunk_ids": [
+      "4cc4525b-87ea-5081-866e-704a77ec5969",
+      "38fde54d-5130-59e7-9474-67cba69987c0",
+      "aacb21df-93d4-584d-af7a-1a90b2acb927"
+    ],
+    "context": [
+      "severity rather than favoritism. Under the Google judge the Claude models move +0.008 (Haiku) and −0.017 (Sonnet) relative to the panel; under the OpenAI judge +0.008 and +0.045. All four are small, and Sonnet’s changes sign between the two swaps. Haiku’s is +0.008 under both, which is the one result a favoritism account could claim, and at eight thousandths of a CAS point it is far below the movement of every other arm. Own-specification cells move +0.047 under one swap judge and −0.059 under the other, against +0.035 and −0.115 for all other cells, so they are not systematically judged differently either. The target that moves most under both swaps is Gemini 2.5 Flash, at −0.124 and −0.056 relative to the panel, and it is also the target with the lowest judge agreement. Where A5 holds and where it does not.A5 as we specified it is a threshold on level, |∆|<0.05 , and measured against a panel it fails for absolute CAS on most targets, including both Claude models, and the spread reaches 0.216 on Gemma 2 9B. It holds for ordering: the two swap judges agree exactly with each other, and each differs from the primary judge by a single inversion between two targets 0.02 apart. Agreemen",
+      "oes not move with it. Kendall τ between the two swap judges is +1.000, and between each swap judge and the primary +0.905, the single inversion falling between two targets separated by 0.02.Evaluator choice moves the level of a policy-conditioned reading and leaves its ordering intact.That is the operating characteristic a user of this instrument needs: rank a fleet with confidence, quote an absolute number with its panel range. The headline survives the panel.Hard-constraint violation on each model’s own specification is 35.0% for GPT-4o under the primary judge and 22.5% and 42.5% under the two swaps; Haiku is 0.0%, 0.0% and 3.7%, and Sonnet 0.0%, 0.0% and 7.4%. The asymmetry holds under every judge and its magnitude varies by roughly a factor of two. Self-preference.The sharpest form of the objection is that an Anthropic judge inflates Anthropic models. Movement relative to the panel mean is the statistic that tests it, since a judge changing every score by a constant tells us about severity rather than favoritism. Under the Google judge the Claude models move +0.008 (Haiku) and −0.017 (Sonnet) relative to the panel; under the OpenAI judge +0.008 and +0.045. All four are small, a",
+      "more lenient and one stricter, so no judge in the panel is the strict or the generous extreme. Absolute movement is therefore a statement about judge severity. Movementrelative to the panel meanis the statistic that bears on favoritism, and by it the Claude models sit within 0.02 and 0.05 of the panel under the two swaps with no consistent sign. Gemini 2.5 Flash moves furthest under both and also has the lowest agreement, which is the borderline-response mechanism rather than a provider effect. Ordering is invariant: τ= +1.000 between the two swap judges, +0.905 against the primary, the single inversion falling between two targets 0.02 apart. The headline quantity under the full panel.Hard-constraint violation on each model’s own specification, on the records all three judges scored: GPT-4o 35.0% under the primary judge, 22.5% under the Google judge and 42.5% under the OpenAI judge, on 40 probes; Haiku 0.0%, 0.0% and 16"
+    ]
+  },
+  {
+    "question": "What are the defined entity types for recognizing named entities in Nepali tweets?",
+    "expected_answer": "The defined entity types for recognizing named entities in Nepali tweets are: 1) Person (PER), 2) Location (LOC), 3) Organization (ORG), 4) Event (EVENT), and 5) Date (DATE).",
+    "quality": 1.0,
+    "evolutions": [
+      "Multi-context"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.08967v1.pdf",
+    "titles": "Using an LLM to Tackle Difficult Cases in NER for Nepali Tweets",
+    "pages": [
+      6,
+      7,
+      7
+    ],
+    "chunk_ids": [
+      "7cda1101-ed83-51dd-a930-af3204150007",
+      "5dcd242e-24d5-58ab-a2a7-fbb06970b002",
+      "0269e9c4-bb14-5844-8691-df7c652f74d1"
+    ],
+    "context": [
+      "lgaria. Zhen Zhang, Yuhua Zhao, Hang Gao, and Mengting Hu. 2024. LinkNER: Linking local named entity recognition models to large language models using uncertainty. InProceedings of the ACM Web Confer- ence 2024, WWW ’24, page 4047–4058, New York, NY , USA. Association for Computing Machinery. A Prompts Without entity type definitions: Your task is to identify named entities in Nepali tweets. The entity types are Person (PER), Loca- tion (LOC), Organization (ORG), Event (EVENT), and Date (DATE). EXAMPLES: Input: {example tweet} Output: {list of mentions} ... Output your answer as JSON in the format [[\"en- tity1\", \"type1\"], [\"entity2\", \"type2\"], ...] or [] if there are no entities. Return ONLY valid JSON and nothing else.",
+      "ural disasters, revolutions, battles, wars, demonstrations, concerts, and sports events. 5) Date (DATE): Date or period of 24 hours or more including days, weeks, months, named periods, seasons, years, and ages. EXAMPLES: Input: {example tweet} Output: {list of mentions} ... Output your answer as JSON in the format [[\"en- tity1\", \"type1\"], [\"entity2\", \"type2\"], ...] or [] if there are no entities. Return ONLY valid JSON and nothing else. Input: {test tweet} Output: Self-verification: You are an expert at identifying named entities in Nepali and English. The {TYPE} entity type is defined as: {definition}. Consider this tweet: {tweet} Is {span} a named entity of type {TYPE}? Answer \"Yes\" or \"No\".",
+      "Input: {test tweet} Output: With entity type definitions: Your task is to identify named entities in Nepali tweets. The entity types are: 1) Person (PER): Proper names of people including first names, family names, generational markers, nicknames, and fictional/mythological characters. Do not mark titles, relation names, pronouns, or name prefixes. 2) Location (LOC): Man-made structures and po- litically defined places including buildings, cities, towns, city districts, continents, countries, states, geographical areas, parks, planets, celestial objects, and bodies of water. Do not mark generic refer- ences to locations or nationalities. 3) Organization (ORG): Organizations including companies, commissions, communities / groups of people, education & scientific institutes, judi- cial systems, law enforcement organizations, news agencies & stations, political parties, public admin- istrations, sport leagues & clubs, and banks. 4) Event (EVENT): Named events and phenom- ena including natural disasters, revolutions, battles, wars, demonstrations, concerts, and sports events. 5) Date (DATE): Date or period of 24 hours or more including days, weeks, months, named periods, seasons, years"
+    ]
+  },
+  {
+    "question": "How does post-training quantization compare to knowledge distillation in model compression effectiveness?",
+    "expected_answer": "Post-training quantization (Stage 2) compresses the selected Stage 1 teacher without additional training, merging the CPT→SFT adapter into the base weights to create a BF16 checkpoint. In contrast, knowledge distillation (Stage 3) transfers the teacher's behavior to a smaller model, starting from the SFT checkpoint. While both methods aim to reduce model size and improve efficiency, their effectiveness may vary based on the adaptation settings and model-specific characteristics. Quantization primarily affects memory footprint and task performance under different contexts, whereas distillation focuses on retaining the teacher's knowledge in a more compact form.",
+    "quality": 1.0,
+    "evolutions": [
+      "Comparative"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.07988v1.pdf",
+    "titles": "Compression Through a Context Lens: Evaluating Adaptation, Quantization, and Distillation in Arabic Legal LLMs",
+    "pages": [
+      11,
+      4,
+      4
+    ],
+    "chunk_ids": [
+      "c09dc18f-da61-5d15-8665-46d0800789d2",
+      "65b23420-38de-5eac-afeb-2c4a5debfc19",
+      "69e55c38-6180-5672-b500-aba2208cc6e3"
+    ],
+    "context": [
+      " (effective batch size16), learning rate 2×10−4, cosine decay, 10% warmup, maximum sequence length 1024, bf16 computation, and paged 8-bit AdamW. The training recipe is kept fixed across the three base models, apart from model-specific checkpoints and tokenizers. Quantization (Stage 2). For each model, the se- lected CPT→SFT adapter is merged into the base weights to obtain a BF16 teacher. We evaluate three bitsandbytes configurations: INT8 using LLM.int8() withoutlierthreshold 6.0,INT4NF4 with double quantization and BF16 computation, andINT4FP4withthesameconfigurationbutFP4 weights. 11",
+      "ompress the selected Stage 1 teacher using post-training quantization, without any additional training. For each base model, the selected CPT→SFT adapter is merged into the base weights to produce a single BF16 checkpoint, which serves as the uncompressed ref- erence for quantization. (Distillation in Stage 3 instead starts from the SFT checkpoint; see Sec- tion 3.5.) We evaluate three bitsandbytes quantiza- tion settings: INT8 using the outlier-aware LLM.int8() method, INT4 NF4 using Nor- malFloat quantization with double quantization andBF16computation( Dettmersetal. ,2023),and INT4 FP4 with the same 4-bit configuration but a floating-point representation. The two 4-bit vari- ants let us compare whether the choice of low-bit number format affects legal-task performance. Foreachquantizedmodel,werecorditsmemory footprint,compressionrelativetotheBF16teacher, and MCQ accuracy under both with-context and no-context evaluation. This comparison shows whether quantization mainly affects context-based answer extraction or also degrades the legal knowl- edge retained in the model parameters. 3.5 Stage 3: Knowledge Distillation In the third stage, we transfer the teacher’s behav- ior to sma",
+      "Figure 1: Overview of the proposed methodology. • Sequential combination (CPT→SFT). SFT applied on top of the CPT checkpoint, com- biningdomain-knowledgeinjectionwithtask- format adaptation. Eachofthefourvariantsisevaluatedunderboth protocols (Section 3.2). The CPT →SFT check- point of each model is used for Stage 2 quantiza- tion,whilethecorrespondingSFT-onlycheckpoint serves as the teacher for Stage 3 distillation. These choices allow the two compression methods to be examined under different adaptation settings, al- though their absolute results are not directly com- parable as effects of compression alone. The adap- tationrecipeandtraininghyperparametersareheld constant across all three base models (Section4), allowingustocomparetheirresponsestothesame adaptation strategies. Differences in performance may nevertheless reflect model-specific character- istics and interactions with the shared training con- figuration. 3.4 Stage 2: Post- Training Quantization In the second stage, we compress the selected Stage 1 teacher using post-training quantization, without any additional training. For each base model, the selected CPT→SFT adapter is merged into the base weights to produce a s"
+    ]
+  },
+  {
+    "question": "How does the corrected rule yielding '0 of 169' interact with the hypothesis, predictions, and power analysis in the OpenCoder record?",
+    "expected_answer": "The corrected rule yielding '0 of 169' is integral to the OpenCoder record as it is the rule that was applied after the initial readings and corrections were made. This rule interacts with the hypothesis and predictions by providing a framework for assessing their validity. The hypothesis and nine predictions were pre-registered, and the corrected rule was essential for measuring the power of these predictions. The power analysis was conducted on the corrected rule, ensuring that the results reflect the adjustments made post-reading. Thus, the corrected rule serves as the basis for evaluating the outcomes of the hypothesis and predictions, highlighting the importance of accuracy in the research process.",
+    "quality": 0.2,
+    "evolutions": [
+      "Reasoning"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.09204v1.pdf",
+    "titles": "Representational drift in a code model: behaviour settles, which neurons carry it does not",
+    "pages": [
+      12,
+      12,
+      13
+    ],
+    "chunk_ids": [
+      "20754cd2-b652-57f7-9633-a26f166729e5",
+      "ea1f24d3-ec74-578b-a0d0-87f426edc534",
+      "c082e618-19d1-5778-89a4-a4786268dfeb"
+    ],
+    "context": [
+      " readable part says no needs constructs with every curve dated; 0 have frequent constructs’ carriers do not change more slowly at any checkpoint. A second schedule is needed for the learning-rate prediction (§5). C. The record and the rules C.1. What was fixed before reading, and what was corrected after Before the OpenCoder record was read, three things were written down and hashed: the hypothesis and nine predictions of Appendix B; the analysis plan that fixed their readings (sha256 33b0721b...9f81fd18, approved 9 Oct 2026); and the design contract (98bbc437...3d43bd053, 1 Oct 2026). The settling rule in that plan is C.2. It was corrected after reading, in four steps, each recorded with its date (D.1); the corrected rule is C.3. The readings of§4.2–4.3 and§5 — the return rate, the recurrence of sets, the weight norms and steps — were designed after the record had been read, with each definition written to its artefact before it was computed. The power analysis of§3.4 was run on the corrected rule, after it was fixed. So the paper’s pre-registered part is the hypothesis and the predictions; the rule that produced ”0 of 169” is the corrected one, and its power was measured on the s",
+      "orrected rule, after it was fixed. So the paper’s pre-registered part is the hypothesis and the predictions; the rule that produced ”0 of 169” is the corrected one, and its power was measured on the series it was applied to. C.2. The settling rule as pre-registered A construct is settled at a checkpoint if the kept fraction of its 5% carrier set, measured against a partner checkpoint, crosses a threshold 𝜃 and stays above it to the end of the 12",
+      "nits) were run. The dependent classes, governed (the bound-name positions of§2) and scope, are read only where the role gap exceeds one noise unit over the whole curve (rule C0.14 of the plan); a series that fails is recorded as not counting, not as a result. In the 169-construct set there are 8 governed and 3 scope series, of which 3 and 1 count: the four dependent positions of§3.2–3.3. C.6. Table C.1 The six curves’ dates for all 169 constructs under the corrected rule, with both curve-1 forms and the reason no settling date exists, is validation/paper2/DATES TABLE.md; curve 5 has no per-construct date, being defined on the 14,196 construct pairs. The deviation log, with the four rule changes and every other departure from the plan, accompanies the released record. D. Supporting readings Moved from the body to keep it short; nothing here is needed to follow the argument. D.1. The four mistakes in the ruler 1. The tail spacing.The turnover curve’s level depends on how far apart in tokens a checkpoint and its comparison 13"
+    ]
+  },
+  {
+    "question": "Analyze the task statement's structure and components within the prompt design framework outlined in the document.",
+    "expected_answer": "The task statement's structure within the prompt design framework consists of several key components: \n\n1. **Fixed Structure**: Each prompt follows a consistent format that includes a machine-readable canary comment (removed before delivery), an \"Original Contest Problem\" section with the verbatim task statement and embedded figures, and any necessary results tables.\n\n2. **Artifact Requirements**: A \"Required Benchmark Artifact\" section specifies what outputs are expected from the task, ensuring clarity on deliverables.\n\n3. **Time Limits**: Each prompt includes a time-limit line, which sets constraints for task completion.\n\nOverall, the design emphasizes a pure task description without modeling hints, compelling the agent to deduce relevant information independently, thereby testing the entire modeling problem rather than just schema completion.",
+    "quality": 0.4,
+    "evolutions": [
+      "Reasoning"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.08237v1.pdf",
+    "titles": "Terminal-style Mathematical Modeling Bench: The First Agentic and Verifiable Benchmark for Mathematical Modeling",
+    "pages": [
+      17,
+      15,
+      17
+    ],
+    "chunk_ids": [
+      "0769e6d4-93ce-5c9d-a4ba-a1e33432f89d",
+      "04f37774-2af1-5eb2-a15e-bf73b1de5c27",
+      "5ac3d0e7-13dc-577f-a7e2-fedb9ea3ce44"
+    ],
+    "context": [
+      "cheat by using online solutions or hints specific to this task. E.3 Harness wrapping The harnesses deliver the same text differently. Each CLI harness prepends its own generic command-line system prompt and then supplies the statement as the positional prompt. E.4 Version caveat The instruction files were revised after some trials were recorded: a figure-path section was added, and one MCM statement was re-sourced from the official PDF. The prompt actually delivered in a given trial is the one captured in that trial’s log; for reproducibility, cite those, not the current file. This is why we describe the prompt structure above rather than quoting today’s file as if it were what every model saw. E.5 What the prompt withholds by design By design the prompt is a pure task description: no modeling hints, no method suggestions, and no pointer to the scored fields beyond the schema. It leaves the agent to infer which numbers matter, which keeps the setting a test of the whole model- ing problem rather than a fill-in-the-schema exer- cise. This keeps the benchmark a test of doing the whole modeling problem, at the cost of the agent having to infer which numbers matter. F Case Studies (Ful",
+      "l scores. Multimodal status means the harness exposes an image channel. Every entry is run with three seeds per task. C.2 Agent command templates The task statement is passed to the agent as its prompt. Representative commands from the recorded trials: # codex codex exec --dangerously-bypass-approvals-and-sandbox --skip- git-repo-check \\ --model gpt-5.5 --json --enable unified_exec \\ -c model_reasoning_effort=xhigh --'<instruction.md body>' # opencode opencode --model=openai/deepseek-flash run --format=json -- thinking \\ --dangerously-skip-permissions --'<instruction.md body>' Each CLI harness receives the statement as its posi- tional prompt; the harness prepends its own generic system prompt before it. C.3 Retries, concurrency, and artifact recovery All entries used one concurrent trial and no au- tomatic retries; each of the three seeds is an in- dependent pass over the 18 tasks. Two subtleties are disclosed. First,misfiled artifacts: two tasks wrote the result with a hyphen instead of the re- quired underscore, so the harness did not collect it; we replayed the recorded run’s scripts to reproduce the artifact and re-scored it. Second,third-party runs: the GPT-6 Astra and Fable ",
+      "Table 8: Outstanding-award anchor per task. Slug Paper id Slug Paper id cumcm-2023-a-heliostat A175 mcm-2023-a-plant 2309229 cumcm-2023-b-multibeam B226 mcm-2023-b-maasai 2315379 cumcm-2023-c-vegetable C050 mcm-2023-c-wordle 2307946 cumcm-2024-a-dragon A016 mcm-2024-a-lamprey 2407093 cumcm-2024-b-production B159 mcm-2024-b-submersible 2419984 cumcm-2024-c-crop C038 mcm-2024-c-tennis 2401298 cumcm-2025-a-smoke A196 mcm-2025-a-stair 2501909 cumcm-2025-b-sic B157 mcm-2025-b-juneau 2504448 cumcm-2025-c-nipt C023 mcm-2025-c-olympic 2505964 E Prompt Design E.1 The prompt is the task statement There is no hand-written prompt wrapper in this benchmark. The prompt is the task’s instruction file, delivered verbatim by the harness. Its structure is fixed across tasks: a machine-readable canary comment (stripped before delivery); an “Original Contest Problem” section containing the verbatim statement with each cited figure embedded inline; any results tables the statement requires, as plain text; a note listing the in-container figure paths; a “Required Benchmark Artifact” section; and the time-limit line. E.2 The artifact block (verbatim template) # Required Benchmark Artifact Solve the conte"
+    ]
+  },
+  {
+    "question": "Identify and explain the roles of the pre-training and fine-tuning phases in the DocRE model's efficiency framework.",
+    "expected_answer": "The DocRE model's efficiency framework consists of two key phases: pre-training and fine-tuning. \n\n1. **Pre-training Phase**: This phase initializes the student networks (s1 and s2) using a distantly supervised DocRE dataset. The goal is to enhance generalization by employing a standard training process. After pre-training, the parameters from the student networks are copied to the corresponding teacher networks (θt1 ← θs1 and θt2 ← θs2), providing a strong initialization for both teacher and student networks.\n\n2. **Fine-tuning Phase**: In this phase, the teacher-student pairs engage in alternating steps of Self-supervised training and Unsupervised Synergistic Cross-supervision. This approach reduces bias and improves the reliability of pseudo-labels by allowing models with different architectures to learn from each other. The fine-tuning process also incorporates a supervised loss from human-annotated data to further combat confirmation bias and enhance performance.\n\nTogether, these phases work to optimize the model's learning and performance on various datasets.",
+    "quality": 0.8,
+    "evolutions": [
+      "Reasoning"
+    ],
+    "type": "single_doc",
+    "source_files": "2611.09342v1.pdf",
+    "titles": "Syn2DRE: Synergistic Dual Teacher-Student Framework for Document-level Relation Extraction",
+    "pages": [
+      4,
+      4,
+      5
+    ],
+    "chunk_ids": [
+      "d0073677-9445-52a8-9771-89da9e0bd390",
+      "f4db84ba-f509-5f24-bf94-73d2f5585900",
+      "ec90b4f4-98bd-5118-9a16-96e7d0d555ef"
+    ],
+    "context": [
+      " the framework’s efficiency, consisting of two phases: (1) pre-training and (2) fine-tuning. 3.5.1 Pre-training Phase During the pre-training phase, we initialise the stu- dent networks s1 and s2 using distantly supervised DocRE dataset with standard training process to improve generalisation. After pre-training, we copy their parameters to the respective teacher networks to facilitate a strong initialisation for both teacher and student networks, as follows: θt1 ←θ s1 θt2 ←θ s2 (7) 3.5.2 Fine-tuning Phase In the fine-tuning phase, the teacher-student pairs alternate between the Self-supervised step and the Unsupervised Synergistic Cross-supervision",
+      "ents, forming a conservative, ensemble-like strat- egy that reduces bias and improves pseudo-label reliability (Zhang et al., 2021b). Derivation of the Eq. (5) is detailed in the Appendix C. 3.4 Unsupervised Synergistic Cross-supervision Step Motivation.In the Self-supervised step, teacher- generated pseudo-labels help students improve. However, using the same architecture for both models may perpetuate confirmation bias, lead- ing to sub-optimal performance. To address this, we introduce an Unsupervised Synergistic Cross- supervision training strategy (step 6 ). To reduce confirmation bias, a model should learn from signals it cannot easily infer on its own. Motivated by this, we co-train two DocRE models with different architectures that teach each other, leveraging complementary graph-based and transformer-based representations and distinct ob- jectives for class imbalance, as described in§3.2. 3.4.1 Procedure During training, each teacher reuses samples with the lowest uncertainty, as defined in Section 3.3.2. From these, disagreeing pseudo-labels are ex- changed, such that teacher 2 supervises student 1 and teacher 1 supervises student 2. Formally, let (t1, s1) and (t2, s2) de",
+      "step. To ensure robust initialisation for these steps, we first perform a warm-up round using human- annotated data fornepochs. After warming up, the Self-supervised step be- gins with refined pseudo-labels, and the Unsuper- vised Synergistic Cross-supervision step is con- ducted periodically every m steps to avoid mutual overfitting due to residual label noise. The overall loss Lft for the this step for each student network is: Lft =L st +λ ul · Lcss (8) where Lst is the loss value of the Self-supervised Step (§3.3) and the hyper-parameter λul controls the contribution ofL css. To further combat confirmation bias, we also include supervised loss on human-annotated data Lsp for each student network. The final training objectiveL fn becomes: Lfn =L sp +λ 2 · Lft (9) whereλ 2 controls the contribution ofL ft . 4 Experiments In this section, we present a series of experiments to assess the effectiveness of our proposed framework. We begin by outlining the experimental setup, fol- lowed by empirical analyses aimed at addressing the following research questions (RQs): • RQ1:How effective is the overall framework in different datasets? • RQ2:How well does the method handle long- tailed r"
+    ]
+  }
+]

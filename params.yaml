@@ -1,0 +1,85 @@
+# application parameters
+rag_app:
+  prompt_name: rag_app_system_prompt   # system prompt lives in Langfuse
+  prompt_label: staging                # Langfuse label the app uses (production once finalised)
+  llm: gpt-4o-mini                     # overridden by CHAT_MODEL in .env
+  embedding_model: text-embedding-3-small   # overridden by EMBEDDING_MODEL in .env
+  embedding_dimensions: 1536
+  # chunking -- changing chunk_unit / chunk_size / chunk_overlap / tokenizer_encoding /
+  # embedding model rebuilds the vector DB from data/pdfs on the next pipeline run.
+  # chars + 1200 / 200 + text-embedding-3-small = the pre-computed vectors (free).
+  chunk_unit: chars                    # chars | tokens (tokens uses tokenizer_encoding)
+  chunk_size: 1300
+  chunk_overlap: 250
+  tokenizer_encoding: o200k_base       # only used when chunk_unit: tokens
+  collection_name: advanced_rag        # base name; real collection = advanced_rag_cs<size>[t]_ov<overlap>_<model>_d<dims>
+  search_type: similarity
+  k: 6                               # chunks sent to the LLM (after reranking when rerank: true)
+  rerank: true                       # LLM reranker: retrieve fetch_k, keep the best k
+  fetch_k: 12                        # chunks retrieved from Chroma before reranking
+  rerank_llm: gpt-4o-mini            # overridden by CHAT_MODEL in .env
+  contextual_compression: true
+  compression_llm: gpt-4o-mini         # overridden by CHAT_MODEL in .env
+
+# guardrails (src/app/guardrails.py) -- LLM-based, no local models
+guardrails:
+  guardrail_llm: gpt-4o-mini           # overridden by CHAT_MODEL in .env
+  guardrail_max_tokens: 300            # cap per guardrail reply
+  jailbreak_threshold: 0.8             # block when the LLM says jailbreak with confidence >= this
+  pii_entities: [EMAIL_ADDRESS, PHONE_NUMBER, CREDIT_CARD] 
+  topic_threshold: 0.7                 # block if on-topic score < this
+  valid_topics:
+    - machine learning and deep learning
+    - large language models and NLP
+    - AI safety, security and jailbreak research
+    - model compression, quantization and efficient inference
+    - retrieval, RAG and information retrieval
+    - computer networks and systems
+    - computer vision and multimodal AI
+    - research papers, methods, datasets, experiments and results
+  retrieval_guard: false              # scan retrieved chunks for hidden instructions (indirect injection);
+                                       # off: corpus is fixed, downloaded PDFs + security papers quote attacks
+  injection_threshold: 0.8             # retrieval guard blocks if injection score > this
+  max_reading_time: 3                  # minutes; longer answers are only logged (ReadingTime, on_fail=noop)
+
+# golden dataset (src/Golden/generate_goldens.py; CLI flags override these)
+golden_dataset:
+  dataset_model: gpt-4o-mini           # overridden by CHAT_MODEL in .env
+  max_goldens_per_context: 1           # questions per context
+  golden_dataset_filename: goldens     # -> <output_dir>/goldens.json
+  output_dir: src/Golden/output
+  max_tokens: 2000                     # cap per LLM reply (stops a looping call early)
+  temperature: 0.3
+  filtration_config:
+    filtration_threshold: 0.7          # min question quality (0-1)
+    max_quality_retries: 3
+    filtration_critic_model: gpt-4o-mini   # overridden by CHAT_MODEL in .env
+  evolution_config:
+    num_evolutions: 1
+    evolutions:                        # only evolutions whose answer stays inside the context
+      reasoning: 0.25
+      multicontext: 0.25
+      concretizing: 0.25
+      comparative: 0.25
+  # contexts are built from our own chunks (generate_goldens_from_contexts), not by
+  # DeepEval re-chunking the documents
+  context_construction_config:
+    num_contexts: 10                   # total questions = num_contexts x max_goldens_per_context
+    neighbours: 2                      # chunks added to each random seed chunk
+    cross_ratio: 0.0                   # share of contexts with neighbours from other papers
+    seed: 42
+
+# evaluation dataset
+evaluation_dataset:
+  evaluation_dataset_filename: evaluation_dataset_final
+
+# evaluation
+evaluation:
+  judge_llm: gpt-4o-mini               # overridden by CHAT_MODEL in .env
+  judge_max_tokens: 4000               # cap per judge reply
+  async_config:
+    throttle_value: 3
+    max_concurrent: 5
+  display_config:
+    results_dir: evaluation_results
+    report_dir: evaluation_report
