@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
+        </div>
+        <span id="brand-title">Document Assistant</span>
+      </div>
+
+      <button class="new-chat" id="new-chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New chat
+      </button>
+
+      <div class="kb">
+        <div class="kb-head">
+          <span>Knowledge base</span>
+          <span class="badge" id="doc-count">–</span>
+        </div>
+        <input class="kb-search" id="doc-search" type="search" placeholder="Filter documents…" />
+        <ul class="doc-list" id="doc-list"><li class="muted small">Loading…</li></ul>
+      </div>
+
+      <div class="status-panel">
+        <div class="status-row" id="status-retriever"><span class="dot"></span>Retriever<span class="meta"></span></div>
+        <div class="status-row" id="status-generator"><span class="dot"></span>Generator<span class="meta"></span></div>
+        <div class="check-buttons">
+          <button class="check-btn" id="check-retriever" type="button">Check retriever</button>
+          <button class="check-btn" id="check-generator" type="button">Check generator</button>
+        </div>
+        <div class="check-result" id="check-result" hidden></div>
+      </div>
+    </aside>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="topbar-title" id="topbar-title">Document Assistant</div>
+        <div class="pill" id="overall-status"><span class="dot"></span><span class="label">Checking…</span></div>
+      </header>
+
+      <section class="chat" id="chat">
+        <div class="empty" id="empty">
+          <div class="empty-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h1 id="empty-title">Ask your documents</h1>
+          <p class="muted" id="empty-sub">Answers come only from the documents in the knowledge base, with sources.</p>
+          <div class="suggestions" id="suggestions"></div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="Ask a question about your documents…" maxlength="4000"></textarea>
+          <button type="submit" class="send" id="send" aria-label="Send" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+          </button>
+        </form>
+        <p class="hint muted">Enter to send · Shift + Enter for a new line · Answers can be wrong, check the sources.</p>
+      </footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

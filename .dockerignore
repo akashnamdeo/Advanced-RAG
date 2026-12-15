@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+# local environments / caches
+.venv
+**/__pycache__
+**/*.pyc
+.deepeval
+.pytest_cache
+.git
+.github
+# data, vector stores and run outputs (mounted or pulled from S3, never baked in)
+data
+Embedding
+mlflow.db
+mlartifacts
+reports
+historical_runs*.json
+mlflow_migration_map.json
+src/Golden/output
+# not needed by the backend image
+frontend
+tests
+infra
+*.md
+!README.md

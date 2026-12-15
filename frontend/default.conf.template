@@ -1,0 +1,42 @@
+# Rendered at container start by the nginx image (envsubst): ${VARS} come from the environment.
+#   BACKEND_URL=http://backend:8000   docker compose: nginx forwards /api/* to the backend
+#   BACKEND_URL=""                    behind an ALB: the ALB routes /api/* to the backend itself
+resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # target group / container health check: frontend only, never touches the backend
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location /api/ {
+        # a variable makes nginx resolve the host per request, so it still starts
+        # when the backend is down or not reachable by that name
+        set $backend "${BACKEND_URL}";
+        if ($backend = "") {
+            return 502;
+        }
+        proxy_pass $backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 180s;          # a guarded RAG answer can take a while
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location ~* \.(css|js)$ {
+        expires 1h;
+        add_header Cache-Control "public";
+    }
+}

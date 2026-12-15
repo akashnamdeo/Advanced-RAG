@@ -102,11 +102,8 @@ def write_step_summary(result: dict) -> None:
             f.write("### Vector store\n```json\n" + json.dumps(result, indent=2) + "\n```\n")
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--no-upload", action="store_true", help="do not upload a newly built store to S3")
-    args = ap.parse_args()
-
+def prepare(upload: bool = True) -> dict:
+    """Restore / build the store for the current params.yaml; upload it if new and upload=True."""
     s3 = boto3.client("s3", region_name=os.getenv("AWS_REGION"))
     bucket = get_bucket()
     logger.info(f"Vector store {COLLECTION_NAME} | config {ACTIVE_CONFIG}")
@@ -127,7 +124,7 @@ def main() -> None:
 
     # 3. save to S3 if it isn't there yet
     uploaded = False
-    if not in_s3 and not args.no_upload:
+    if not in_s3 and upload:
         upload_dir(s3, bucket, VECTOR_STORE_DIR, STORE_FILES_PREFIX)
         manifest = {"collection": COLLECTION_NAME, "config": ACTIVE_CONFIG,
                     "source": stats.get("source", "local"), "chunks": stats["total_chunks"],
@@ -142,6 +139,14 @@ def main() -> None:
               "uploaded_to_s3": uploaded, "s3_path": f"s3://{bucket}/{STORE_PREFIX}"}
     logger.info(f"Vector store ready: {result}")
     write_step_summary(result)
+    return result
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-upload", action="store_true", help="do not upload a newly built store to S3")
+    args = ap.parse_args()
+    prepare(upload=not args.no_upload)
 
 
 if __name__ == "__main__":
