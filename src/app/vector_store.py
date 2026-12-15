@@ -1,20 +1,21 @@
 """Chroma vector store: build, persist and query the document collections.
 
-One collection PER BUILD CONFIG, all inside Embedding/:
+One Chroma DB PER BUILD CONFIG, each in its own folder Embedding/<collection_name>/:
     <collection_name>_cs<chunk_size>[t]_ov<chunk_overlap>_<model>_d<dims>[_<encoding>]
     e.g. advanced_rag_cs1200_ov200_3small_d1536          (chunk_unit: chars)
          advanced_rag_cs270t_ov30_3small_d1536_o200kbase  (chunk_unit: tokens)
 
 The build config = chunk_unit, chunk_size, chunk_overlap, embedding_model,
-embedding_dimensions (+ tokenizer_encoding when chunk_unit is tokens) in params.yaml. Change any of them and the app points at a different collection;
-ensure_vector_store() then builds it (the experiment pipeline calls it first).
-Switching back to an earlier config reuses its collection - no re-embedding.
+embedding_dimensions (+ tokenizer_encoding when chunk_unit is tokens) in params.yaml.
+Change any of them and the app points at a different folder; ensure_vector_store()
+then builds it. Each folder is self-contained, so it can be stored in and restored
+from S3 on its own (src/experiment/prepare_vector_store.py).
 
 Two ways a collection gets built:
   * config == PRECOMPUTED (1200 / 200 chars, text-embedding-3-small, 1536):
-        load the vectors already in data/embeddings/*.jsonl  (free, no API calls)
+        load data/precomputed/<name>/embeddings/*.jsonl  (free, no API calls)
   * anything else:
-        read data/pdfs -> chunk each page -> embed with OpenAI -> upsert   (costs embedding tokens)
+        read data/raw/pdfs -> chunk each page -> embed with OpenAI -> upsert   (costs embedding tokens)
 Both are idempotent: chunk ids are "<pdf>::<index>" with a content hash, so an
 interrupted build resumes and only embeds what is missing or changed.
 """
@@ -35,64 +36,21 @@ from langchain_classic.retrievers.contextual_compression import ContextualCompre
 from langchain_classic.retrievers.document_compressors import DocumentCompressorPipeline, LLMChainExtractor
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from app.clients import app_params, logger, PROJECT_ROOT
-
-PDF_DIR = PROJECT_ROOT / "data" / "pdfs"                        # source documents
-EMBEDDINGS_SOURCE_DIR = PROJECT_ROOT / "data" / "embeddings"   # pre-computed vectors
-METADATA_PATH = PROJECT_ROOT / "data" / "metadata.jsonl"        # arXiv title + url per PDF
-VECTOR_STORE_DIR = PROJECT_ROOT / "Embedding"                   # persisted Chroma DB
+from app.clients import app_params, logger
+from app.vector_store_config import (ACTIVE_CONFIG, BUILD_KEYS, COLLECTION_NAME, EMBEDDINGS_SOURCE_DIR,  # noqa: F401
+                                     METADATA_PATH, PDF_DIR, PRECOMPUTED, VECTOR_STORE_DIR,
+                                     VECTOR_STORE_ROOT, build_config, collection_name_for)
 
 UPSERT_BATCH_SIZE = 1000   # under Chroma's max batch size
 EMBED_BATCH_SIZE = 256     # chunks per OpenAI embeddings request
-LEGACY_COLLECTION = app_params.collection_name  # name used before per-config collections
-
-BUILD_KEYS = ("chunk_unit", "chunk_size", "chunk_overlap", "embedding_model", "embedding_dimensions")
-# how data/chunks + data/embeddings were produced (1200-char chunks, 200 overlap, per page)
-PRECOMPUTED = {"chunk_unit": "chars", "chunk_size": 1200, "chunk_overlap": 200,
-               "embedding_model": "text-embedding-3-small", "embedding_dimensions": 1536}
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)  # pypdf warns loudly on odd PDFs
 
-
-def build_config() -> dict:
-    cfg = {k: getattr(app_params, k) for k in BUILD_KEYS}
-    if cfg["chunk_unit"] == "tokens":  # the tokenizer only matters when sizing by tokens
-        cfg["tokenizer_encoding"] = app_params.tokenizer_encoding
-    return cfg
-
-
-def collection_name_for(cfg: dict) -> str:
-    model = cfg["embedding_model"].replace("text-embedding-", "").replace("-", "")
-    unit = "t" if cfg.get("chunk_unit") == "tokens" else ""
-    name = (f"{app_params.collection_name}_cs{cfg['chunk_size']}{unit}_ov{cfg['chunk_overlap']}"
-            f"_{model}_d{cfg['embedding_dimensions']}")
-    if cfg.get("tokenizer_encoding"):
-        name += "_" + cfg["tokenizer_encoding"].replace("_", "")
-    return name
-
-
-ACTIVE_CONFIG = build_config()
-COLLECTION_NAME = collection_name_for(ACTIVE_CONFIG)
-
 logger.info(f"Vector store collection: {COLLECTION_NAME}")
 
-# Opens (or creates) the persisted store; nothing is read, chunked or embedded
+# Opens (or creates) this config's store; nothing is read, chunked or embedded
 # until ensure_vector_store() is called explicitly.
 client = chromadb.PersistentClient(path=VECTOR_STORE_DIR.as_posix())
-
-
-def _migrate_legacy_collection() -> None:
-    """Rename the old single 'advanced_rag' collection (pre-computed vectors) to its per-config name."""
-    names = {c.name for c in client.list_collections()}
-    precomputed_name = collection_name_for(PRECOMPUTED)
-    if LEGACY_COLLECTION in names and precomputed_name not in names and LEGACY_COLLECTION != precomputed_name:
-        legacy = client.get_collection(LEGACY_COLLECTION)
-        legacy.modify(name=precomputed_name,
-                      metadata={**PRECOMPUTED, "source": "precomputed", "complete": True})
-        logger.info(f"Renamed legacy collection '{LEGACY_COLLECTION}' -> '{precomputed_name}'")
-
-
-_migrate_legacy_collection()
 collection = client.get_or_create_collection(name=COLLECTION_NAME, metadata={**ACTIVE_CONFIG, "complete": False})
 
 
@@ -175,7 +133,7 @@ def chunk_hash(content: str) -> str:
 
 
 def load_pdf_metadata(metadata_path: Path = METADATA_PATH) -> dict[str, dict]:
-    """file name -> {title, url} from data/metadata.jsonl."""
+    """file name -> {title, url} from data/raw/metadata.jsonl."""
     if not metadata_path.exists():
         return {}
     meta = {}
@@ -200,7 +158,7 @@ def _upsert(ids, embeddings, documents, metadatas) -> None:
 
 # ---------------------------------------------------------------- build: pre-computed vectors
 def load_precomputed() -> dict:
-    """Load data/embeddings/*.jsonl (already chunked + embedded) into the collection. No API calls."""
+    """Load the pre-computed *.jsonl (already chunked + embedded) into the collection. No API calls."""
     pdf_meta = load_pdf_metadata()
     files = sorted(EMBEDDINGS_SOURCE_DIR.glob("*.jsonl"))
     skipped, ids, embeddings, documents, metadatas = [], [], [], [], []
@@ -263,7 +221,7 @@ def chunk_pdf(pdf_path: Path, splitter: RecursiveCharacterTextSplitter) -> list[
 
 
 def build_from_pdfs() -> dict:
-    """data/pdfs -> chunk (chunk_size / chunk_overlap in chars or tokens, per page) -> embed -> upsert.
+    """data/raw/pdfs -> chunk (chunk_size / chunk_overlap in chars or tokens, per page) -> embed -> upsert.
 
     Embeds and saves PDF by PDF, so an interrupted build resumes where it stopped.
     """

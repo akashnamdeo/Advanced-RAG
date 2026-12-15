@@ -23,7 +23,8 @@ Steps:
 
 Goldens are NOT regenerated: every config is scored on the same fixed questions.
 
-View runs:  uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   ->  http://127.0.0.1:5000
+View runs:  local MLflow -> uv run mlflow ui --backend-store-uri sqlite:///mlflow.db  (http://127.0.0.1:5000)
+            Databricks -> the experiment page in the workspace (MLFLOW_EXPERIMENT_NAME)
 """
 import argparse
 import logging
@@ -40,7 +41,8 @@ from config.parameter_config import golden_dataset_path, params_config
 from evals.evaluate_rag_app import evaluate_app
 from evals.generate_eval_dataset import generate_evaluation_dataset
 from utils.mlflow_utils import (CHALLENGER, CONFIG_HASH_TAG, PHASE_TAG, STAGE_TAG, config_fingerprint,
-                                decide_phase, demote_stale_challengers, log_run_info, setup_mlflow)
+                                decide_phase, demote_stale_challengers, experiment_name, log_run_info,
+                                setup_mlflow, tracking_uri)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 REPORTS_DIR = ROOT_DIR / "reports"
@@ -58,6 +60,7 @@ CODE_FILES = [
     "src/app/guardrails.py",
     "src/app/clients.py",
     "src/app/vector_store.py",
+    "src/app/vector_store_config.py",
     "src/evals/generate_eval_dataset.py",
     "src/evals/evaluate_rag_app.py",
     "src/evals/metrics.py",
@@ -163,7 +166,7 @@ def run_experiment(limit: int | None = None) -> str:
 
     log_run_info(run.info.run_id, run.info.run_name)
     logger.info(f"Run '{run.info.run_name}' ({run.info.run_id}) done. "
-                f"View: uv run mlflow ui --backend-store-uri sqlite:///mlflow.db")
+                f"Tracking: {tracking_uri()} | experiment: {experiment_name()}")
     return run.info.run_id
 
 

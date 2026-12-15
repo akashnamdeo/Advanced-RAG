@@ -6,7 +6,7 @@ rag_app:
   embedding_model: text-embedding-3-small   # overridden by EMBEDDING_MODEL in .env
   embedding_dimensions: 1536
   # chunking -- changing chunk_unit / chunk_size / chunk_overlap / tokenizer_encoding /
-  # embedding model rebuilds the vector DB from data/pdfs on the next pipeline run.
+  # embedding model builds a new vector DB from data/raw/pdfs (once; CI then keeps it in S3).
   # chars + 1200 / 200 + text-embedding-3-small = the pre-computed vectors (free).
   chunk_unit: chars                    # chars | tokens (tokens uses tokenizer_encoding)
   chunk_size: 1300

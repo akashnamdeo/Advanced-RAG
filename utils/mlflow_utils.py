@@ -1,8 +1,12 @@
-"""MLflow helpers for the experiment pipeline and promotion gates (LOCAL MLflow).
+"""MLflow helpers for the experiment pipeline and promotion gates.
 
-Runs are stored locally in the project root:
-    mlflow.db     runs, params, metrics, tags (SQLite)
-    mlartifacts/  artifacts (reports, datasets, code, prompt)
+Where runs are stored is set in .env:
+    MLFLOW_TRACKING_URI     unset  -> local store in the project root:
+                                      mlflow.db (runs, params, metrics, tags) + mlartifacts/ (artifacts)
+                            databricks -> Databricks-hosted MLflow (uses DATABRICKS_HOST + DATABRICKS_TOKEN)
+                            http(s)://... -> any other MLflow tracking server
+    MLFLOW_EXPERIMENT_NAME  default "rag-app"; on Databricks it must be a workspace path,
+                            e.g. /Shared/rag-app
 
 Champion / challenger tag scheme (one tag key `stage` per run):
     champion    the current best configuration (exactly one)
@@ -15,22 +19,40 @@ CLI (from the project root):
     uv run python utils/mlflow_utils.py --promote                # challenger -> champion, old champion -> archived
     uv run python utils/mlflow_utils.py --reject                 # drop the challenger tag
 UI:
-    uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+    local      uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+    Databricks Experiments page of the workspace
 """
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import mlflow
 from mlflow import MlflowClient
+from dotenv import load_dotenv
 from mlflow.exceptions import MlflowException
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 JSON_FILE_PATH = ROOT_DIR / "historical_runs.json"
-TRACKING_URI = f"sqlite:///{(ROOT_DIR / 'mlflow.db').as_posix()}"
 ARTIFACT_ROOT = ROOT_DIR / "mlartifacts"
-EXPERIMENT_NAME = "rag-app"
+LOCAL_TRACKING_URI = f"sqlite:///{(ROOT_DIR / 'mlflow.db').as_posix()}"
+DEFAULT_EXPERIMENT_NAME = "rag-app"
+
+# every entry point (pipeline, CLI, tests, thresholds) must see the same MLflow settings
+load_dotenv(ROOT_DIR / ".env")
+
+
+def tracking_uri() -> str:
+    return os.getenv("MLFLOW_TRACKING_URI") or LOCAL_TRACKING_URI
+
+
+def experiment_name() -> str:
+    return os.getenv("MLFLOW_EXPERIMENT_NAME") or DEFAULT_EXPERIMENT_NAME
+
+
+def is_local(uri: str) -> bool:
+    return uri.startswith(("sqlite:", "file:")) or "://" not in uri and uri != "databricks"
 
 STAGE_TAG = "stage"
 CHAMPION = "champion"
@@ -39,16 +61,20 @@ ARCHIVED = "archived"
 
 
 # ---------------------------------------------------------------- setup
-def setup_mlflow(experiment_name: str = EXPERIMENT_NAME) -> str:
-    """Point MLflow at the local SQLite store; create the experiment if needed. Returns its id."""
-    mlflow.set_tracking_uri(TRACKING_URI)
-    experiment = mlflow.get_experiment_by_name(experiment_name)
+def setup_mlflow(name: str | None = None) -> str:
+    """Connect to the configured tracking server; create the experiment if needed. Returns its id."""
+    uri, name = tracking_uri(), name or experiment_name()
+    mlflow.set_tracking_uri(uri)
+    experiment = mlflow.get_experiment_by_name(name)
     if experiment is None:
-        ARTIFACT_ROOT.mkdir(exist_ok=True)
-        experiment_id = mlflow.create_experiment(experiment_name, artifact_location=ARTIFACT_ROOT.as_uri())
+        if is_local(uri):
+            ARTIFACT_ROOT.mkdir(exist_ok=True)
+            experiment_id = mlflow.create_experiment(name, artifact_location=ARTIFACT_ROOT.as_uri())
+        else:  # remote servers (Databricks, ...) manage artifact storage themselves
+            experiment_id = mlflow.create_experiment(name)
     else:
         experiment_id = experiment.experiment_id
-    mlflow.set_experiment(experiment_name)
+    mlflow.set_experiment(name)
     return experiment_id
 
 

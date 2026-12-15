@@ -1,17 +1,18 @@
+# secrets / environments
 .env
 .venv/
 __pycache__/
 *.pyc
-# Chroma store is large (>100 MB sqlite) -- rebuild it with
-# `uv run python src/experiment/rebuild_vector_store.py` instead of committing
-Embedding/
+
+# data + vector store (stored in S3, synced by CI)
 data/
-# local MLflow store
+Embedding/
+
+# local MLflow store (runs now live in Databricks MLflow)
 mlflow.db
 mlartifacts/
-
-# data (PDFs + chunks + embeddings, ~500 MB) -> keep out of git, store in S3 later
-data/
+mlflow_migration_map.json
+historical_runs.local.json
 
 # generated outputs
 reports/
@@ -20,3 +21,7 @@ historical_runs.json
 src/Golden/output/contexts_preview.json
 src/Golden/output/failed_contexts.json
 src/Golden/output/goldens_review.csv
+
+# personal notes
+Mlflow.md
+WHAT_IS_DONE.md

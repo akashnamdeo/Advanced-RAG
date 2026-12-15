@@ -1,6 +1,7 @@
 """
 Generate a synthetic golden Q&A dataset with DeepEval's Synthesizer,
-using the chunks + embeddings already in data/embeddings/*.jsonl.
+using the pre-computed chunks + embeddings in
+data/precomputed/chars1200_ov200_3small_d1536/embeddings/*.jsonl.
 
 No vector DB needed: neighbours are found with numpy cosine similarity on the
 same pre-computed vectors that are loaded into Chroma (Embedding/).
@@ -37,8 +38,8 @@ from dotenv import load_dotenv
 
 # src/Golden/generate_goldens.py -> project root is three levels up
 ROOT = Path(__file__).resolve().parent.parent.parent
-EMB_DIR = ROOT / "data" / "embeddings"
-META_FILE = ROOT / "data" / "metadata.jsonl"
+EMB_DIR = ROOT / "data" / "precomputed" / "chars1200_ov200_3small_d1536" / "embeddings"
+META_FILE = ROOT / "data" / "raw" / "metadata.jsonl"
 from config.parameter_config import golden_dataset_path, params_config  # noqa: E402
 
 GOLDEN_PARAMS = params_config.golden_dataset

@@ -1,0 +1,166 @@
+name: CI Pipeline
+
+# Experiment + quality gates on GitHub-hosted runners.
+#
+#   experiment       vector DB for the current params.yaml: restored from S3 vectorstores/,
+#                    or built (precomputed vectors / raw PDFs) and uploaded back to S3
+#                    -> eval dataset -> 7 metrics -> Databricks MLflow run tagged stage=challenger
+#   regression-test  no metric below champion - 2 x noise           (fail -> reject challenger)
+#   promotion-test   no regression and >= N metrics better or equal (fail -> reject challenger)
+#   promote          challenger -> champion, old champion -> archived
+#
+# Data lives in S3, runs in Databricks MLflow, the prompt in Langfuse; every job runs on a
+# fresh VM that is discarded afterwards. Only the experiment job needs the S3 data.
+#
+# Repository secrets:   OPENAI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY,
+#                       DATABRICKS_HOST, DATABRICKS_TOKEN, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+# Repository variables: LANGFUSE_BASE_URL, DATA_BUCKET, AWS_REGION,
+#                       MLFLOW_TRACKING_URI (databricks), MLFLOW_EXPERIMENT_NAME (/Shared/rag-app)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - params.yaml
+  workflow_dispatch:
+
+# runs share one MLflow experiment and its stage tags: never run two pipelines at once
+concurrency:
+  group: ci-pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+  MLFLOW_EXPERIMENT_NAME: ${{ vars.MLFLOW_EXPERIMENT_NAME }}
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+
+jobs:
+  experiment:
+    name: Run experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
+      DEEPEVAL_PER_ATTEMPT_TIMEOUT_SECONDS_OVERRIDE: "300"
+      DATA_BUCKET: ${{ vars.DATA_BUCKET }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # restores vectorstores/<config>/ from S3, or builds it (precomputed vectors or raw PDFs)
+      # and uploads it, so each chunk config is embedded only once
+      - name: Prepare vector store (S3)
+        run: uv run python src/experiment/prepare_vector_store.py
+
+      - name: Run experiment pipeline
+        run: uv run python src/experiment/execute_experiment_pipeline.py
+
+      - name: Show new challenger run
+        if: success()
+        run: |
+          {
+            echo "### New challenger run"
+            echo '```json'
+            python3 -c "import json; print(json.dumps(json.load(open('historical_runs.json'))[-1], indent=2))"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  regression-test:
+    name: Regression gate
+    needs: experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run regression gate
+        id: regression
+        run: uv run pytest tests/test_regression.py -v
+
+      - name: Reject challenger on regression failure
+        if: always() && steps.regression.outcome == 'failure'
+        run: uv run python utils/mlflow_utils.py --reject
+
+  promotion-test:
+    name: Promotion gate
+    needs: regression-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run promotion gate
+        id: promotion
+        run: uv run pytest tests/test_promotion.py -v -s
+
+      - name: Reject challenger on promotion failure
+        if: always() && steps.promotion.outcome == 'failure'
+        run: uv run python utils/mlflow_utils.py --reject
+
+  promote:
+    name: Promote challenger to champion
+    needs: promotion-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Promote challenger
+        run: |
+          {
+            echo "### Promotion result"
+            echo '```'
+            uv run python utils/mlflow_utils.py --promote
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
