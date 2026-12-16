@@ -1,0 +1,170 @@
+name: CD Pipeline
+
+# Ships the champion once CI promotes it.
+#
+#   build-and-push   backend + frontend images -> ECR, tagged with the commit SHA (+ latest)
+#   deploy           CodeDeploy bundle (deploy/codedeploy/) -> S3 -> rollout on the EC2 Auto Scaling group
+#
+# Fires when "CI Pipeline" completes. CI's jobs are a needs: chain ending in `promote`,
+# so its conclusion is `success` only when a challenger passed both gates and became
+# champion; a rejected challenger fails CI and nothing is deployed.
+# workflow_dispatch redeploys the current main by hand (e.g. after a code-only change).
+#
+# Repository secrets:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY   (github-ci user)
+# Repository variables: AWS_REGION, DATA_BUCKET
+# App secrets are NOT here: the instances read them from AWS Secrets Manager at deploy time.
+
+on:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  DATA_BUCKET: ${{ vars.DATA_BUCKET }}
+  ECR_BACKEND_REPOSITORY: advanced-rag-backend
+  ECR_FRONTEND_REPOSITORY: advanced-rag-frontend
+  CODEDEPLOY_APP: advanced-rag
+  CODEDEPLOY_GROUP: advanced-rag-dg
+  RELEASES_PREFIX: releases
+
+jobs:
+  build-and-push:
+    name: Build & push images to ECR
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - name: Check out the promoted commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve image tag
+        id: vars
+        run: echo "tag=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # layer cache in GitHub Actions: unchanged dependency layers are not rebuilt
+      - name: Build & push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_BACKEND_REPOSITORY }}:${{ steps.vars.outputs.tag }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_BACKEND_REPOSITORY }}:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Build & push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPOSITORY }}:${{ steps.vars.outputs.tag }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPOSITORY }}:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+      - name: Summary
+        run: |
+          {
+            echo "### Images pushed"
+            echo "- \`${{ env.ECR_BACKEND_REPOSITORY }}:${{ steps.vars.outputs.tag }}\`"
+            echo "- \`${{ env.ECR_FRONTEND_REPOSITORY }}:${{ steps.vars.outputs.tag }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Roll out to EC2 via CodeDeploy
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE_TAG: ${{ needs.build-and-push.outputs.tag }}
+    steps:
+      - name: Check out the promoted commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # the bundle pins the exact image tag, so a rollback redeploys exactly the old images
+      - name: Assemble the CodeDeploy bundle
+        run: |
+          set -euo pipefail
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          mkdir -p bundle/scripts
+          cp deploy/codedeploy/appspec.yml deploy/codedeploy/docker-compose.yml bundle/
+          cp deploy/codedeploy/scripts/*.sh bundle/scripts/
+          chmod +x bundle/scripts/*.sh
+          {
+            echo "ECR_REGISTRY=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+            echo "IMAGE_TAG=${IMAGE_TAG}"
+            echo "AWS_REGION=${AWS_REGION}"
+            echo "DATA_BUCKET=${DATA_BUCKET}"
+          } > bundle/release.env
+          cat bundle/release.env
+
+      - name: Upload the bundle to S3
+        id: rev
+        run: |
+          set -euo pipefail
+          KEY="${RELEASES_PREFIX}/${IMAGE_TAG}.zip"
+          ( cd bundle && zip -qr ../revision.zip . )
+          aws s3 cp revision.zip "s3://${DATA_BUCKET}/${KEY}" --only-show-errors
+          echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Create the deployment and wait for it
+        run: |
+          set -euo pipefail
+          DEPLOYMENT_ID=$(aws deploy create-deployment \
+            --application-name "$CODEDEPLOY_APP" \
+            --deployment-group-name "$CODEDEPLOY_GROUP" \
+            --deployment-config-name CodeDeployDefault.OneAtATime \
+            --s3-location "bucket=${DATA_BUCKET},key=${{ steps.rev.outputs.key }},bundleType=zip" \
+            --file-exists-behavior OVERWRITE \
+            --description "CD ${IMAGE_TAG}" \
+            --query deploymentId --output text)
+          URL="https://console.aws.amazon.com/codesuite/codedeploy/deployments/${DEPLOYMENT_ID}?region=${AWS_REGION}"
+          echo "Deployment ${DEPLOYMENT_ID}: ${URL}"
+          {
+            echo "### Deployment"
+            echo "- image tag: \`${IMAGE_TAG}\`"
+            echo "- CodeDeploy: [${DEPLOYMENT_ID}](${URL})"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # fails the job if CodeDeploy fails (and rolls back)
+          aws deploy wait deployment-successful --deployment-id "$DEPLOYMENT_ID"
+          echo "- result: **succeeded**" >> "$GITHUB_STEP_SUMMARY"

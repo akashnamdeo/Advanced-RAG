@@ -25,3 +25,4 @@ src/Golden/output/goldens_review.csv
 # personal notes
 Mlflow.md
 WHAT_IS_DONE.md
+app-secrets.json
