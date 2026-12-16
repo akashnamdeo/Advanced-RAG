@@ -1,36 +1,32 @@
-# Local run of the full app:   docker compose up --build
-#   UI       http://localhost:8080
-#   API      http://localhost:8000/docs
-#
-# The vector store comes from the local Embedding/ folder (mounted, not copied).
-
 services:
   backend:
-    build: .
-    image: advanced-rag-backend:local
-    env_file: .env                      # secrets at runtime, never baked into the image
+    image: 200355556897.dkr.ecr.ap-south-1.amazonaws.com/advanced-rag-backend:latest
+    env_file: .env
     environment:
+      SYNC_VECTOR_STORE: "true"
       APP_TITLE: "Document Assistant"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
-      - ./Embedding:/app/Embedding
+      - vectorstore:/app/Embedding
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)"]
       interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 60s
+      retries: 10
+      start_period: 300s
 
   frontend:
-    build: ./frontend
-    image: advanced-rag-frontend:local
+    image: 200355556897.dkr.ecr.ap-south-1.amazonaws.com/advanced-rag-frontend:latest
     environment:
-      BACKEND_URL: http://backend:8000   # nginx forwards /api/* to the backend container
+      BACKEND_URL: http://backend:8000
     ports:
-      - "8080:80"
+      - "80:80"
     depends_on:
       backend:
-        condition: service_healthy      # start only once the API is up
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  vectorstore:

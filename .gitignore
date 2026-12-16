@@ -26,3 +26,4 @@ src/Golden/output/goldens_review.csv
 Mlflow.md
 WHAT_IS_DONE.md
 app-secrets.json
+infra/aws/ci-ecr-policy.json
